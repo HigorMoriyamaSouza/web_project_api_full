@@ -1,0 +1,21 @@
+.menu {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-width: 42%;
+    gap: 15%;
+}
+
+.menu__user-email {
+  display: block;
+  font-family: "Inter";
+  font-size: 18px;
+  font-weight: 500;
+  color: #FFFFFF;
+}
+
+.menu__user-logout {
+  display: block;
+  text-decoration: none;
+  color: #CCCCCC;
+}

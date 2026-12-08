@@ -1,0 +1,17 @@
+.info-container {
+  display: flex;
+  flex-direction: column;
+  margin-top: 5%;
+  align-items: center;
+}
+
+.info-container__image {
+  max-width: 50%;
+}
+
+.info-container__text {
+  font-family: "Inter";
+  font-weight: 900;
+  font-size: 24px;
+  text-align: center;
+}
