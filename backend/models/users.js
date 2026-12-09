@@ -4,29 +4,48 @@
 const mongoose = require('mongoose');
 
 const avatarRegex = /^https?:\/\/(?:www\.)?[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*(?:\.[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)+(?:\/[a-zA-Z0-9._~:/?%\[\]@!$&'()*+,;=-]*)?(?:#[a-zA-Z0-9._~:/?%\[\]@!$&'()*+,;=-]*)?$/;
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const userSchema = new mongoose.Schema({
-  name: {
+  email: {
     type: String,
     required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
+    validate: {
+      validator: email => emailRegex.test(email),
+      message: `Not a valid email!`
+    }
+  },
+
+  password: {
+    type: String,
+    required: true,
+    select: false
+  },
+
+  name: {
+    type: String,
     minlength: 2,
-    maxlength: 30
+    maxlength: 30,
+    default: "Jacques Cousteau"
   },
 
   about: {
     type: String,
-    required: true,
     minlength: 2,
-    maxlength: 30
+    maxlength: 30,
+    default: "Explorer"
   },
 
   avatar: {
     type: String,
-    required: true,
     validate: {
       validator: avatarLink => avatarRegex.test(avatarLink),
       message: `Not a valid link!`
-    }
+    },
+    default: "https://tse4.mm.bing.net/th/id/OIP.LyKfovBW6Y0TqkcosUWylQHaEE?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
   }
 });
 
