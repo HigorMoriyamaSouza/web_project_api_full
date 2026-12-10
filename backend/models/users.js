@@ -2,6 +2,7 @@
  * User schema:
 */
 const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
 
 const avatarRegex = /^https?:\/\/(?:www\.)?[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*(?:\.[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)+(?:\/[a-zA-Z0-9._~:/?%\[\]@!$&'()*+,;=-]*)?(?:#[a-zA-Z0-9._~:/?%\[\]@!$&'()*+,;=-]*)?$/;
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -48,5 +49,23 @@ const userSchema = new mongoose.Schema({
     default: "https://tse4.mm.bing.net/th/id/OIP.LyKfovBW6Y0TqkcosUWylQHaEE?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
   }
 });
+
+userSchema.statics.findUserByCredentials = function findUserByCredentials (email, password) {
+  return this.findOne({ email }).select('+password')
+    .then(user => {
+      if(!user) {
+        return Promise.reject(new Error('Invalid email!'));
+      }
+
+      return bcrypt.compare(password, user.password)
+        .then(matched => {
+          if (!matched) {
+            return Promise.reject(new Error('Invalid password!'));
+          }
+
+          return user;
+        });
+    });
+}
 
 module.exports = mongoose.model('user', userSchema);

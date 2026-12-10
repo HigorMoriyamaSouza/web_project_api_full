@@ -1,14 +1,17 @@
 /*
  * USER ENDPOINTS:
 */
-const { createUser, findUserById, findAll, updateUser, deleteUser } = require('../controllers/users');
+const { createUser, login, findUserById, findAll, updateUser, deleteUser } = require('../controllers/users');
 
 //Router configuration:
 const usersRouter = require('express').Router();
 
 
-//CREATION ROUTE:
+//CREATION/REGISTER ROUTE:
 usersRouter.post('/', createUser);
+
+//LOGIN ROUTE:
+usersRouter.post('/login', login);
 
 //SEARCH ROUTES:
 usersRouter.get('/', findAll);
