@@ -41,14 +41,19 @@ module.exports.createUser = (request, response) => {
     });
 };
 
+//LOGIN:
 module.exports.login = (request, response) => {
   const { email, password } = request.body || {};
 
   return User.findUserByCredentials(email, password)
     .then(user => {
-      // const { password, ...userFields } = user.toObject();
+      require('dotenv').config();
+      const { NODE_ENV, JWT_SECRET } = process.env;
 
-      const token = jwt.sign({ _id: user._id }, 'User login succeded!');
+      const token = jwt.sign(
+        { _id: user._id },
+        (NODE_ENV === 'production') ? JWT_SECRET : 'not-very-secret-key'
+      );
 
       return response.status(200).send({ data: token });
     })
@@ -67,6 +72,23 @@ module.exports.findAll = (request, response) => {
       return response.status(500).send({ message: 'An internal error has occurred!' });
     });
 };
+
+//FINDS CURRENT USER DATA:
+module.exports.getCurrentUserData = (request, response) => {
+  User.findById(request.user._id)
+    .then(user => (!user)
+      ? response.status(404).send({ message: 'User not found!' })
+      : response.status(200).send({ data: user })
+    )
+    .catch(error => {
+      if (error.name === 'CastError'){
+        return response.status(400).send({ message: 'Invalid user ID!' });
+      }
+
+      console.error(error);
+      return response.status(500).send({ message: 'An internal error has occurred!' });
+    });
+}
 
 //FIND BY ID:
 module.exports.findUserById = (request, response) => {
@@ -89,15 +111,15 @@ module.exports.findUserById = (request, response) => {
 
 //UPDATE:
 module.exports.updateUser = (request, response) => {
-  const { name, about, avatar } = request.body || {};
+  const { email, name, about, avatar } = request.body || {};
 
-  if ([name, about, avatar].every(value => value === undefined)) {
+  if ([email, name, about, avatar].every(value => value === undefined)) {
     return response.status(400).send({ message: 'No supported fields provided for update!' });
   }
 
   User.findByIdAndUpdate(
-    request.params.id,
-    { name: name, about: about, avatar: avatar },
+    request.user._id,
+    { email: email, name: name, about: about, avatar: avatar },
     { returnDocument: 'after', runValidators: true }
   )
     .then(user => (!user)
@@ -120,7 +142,7 @@ module.exports.updateUser = (request, response) => {
 
 //DELETE:
 module.exports.deleteUser = (request, response) => {
-  User.findByIdAndDelete(request.params.id)
+  User.findByIdAndDelete(request.user._id)
     .then(user => (!user)
       ? response.status(404).send({ message: 'User not found!' })
       : response.status(200).send({ data: user })

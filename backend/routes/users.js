@@ -1,27 +1,36 @@
 /*
  * USER ENDPOINTS:
 */
-const { createUser, login, findUserById, findAll, updateUser, deleteUser } = require('../controllers/users');
+const {
+  createUser,
+  login,
+  findAll,
+  getCurrentUserData,
+  findUserById,
+  updateUser,
+  deleteUser
 
-//Router configuration:
+} = require('../controllers/users');
+const auth = require('../middleware/auth');
 const usersRouter = require('express').Router();
 
 
 //CREATION/REGISTER ROUTE:
-usersRouter.post('/', createUser);
+usersRouter.post('/signup', createUser);
 
 //LOGIN ROUTE:
-usersRouter.post('/login', login);
+usersRouter.post('/signin', login);
 
 //SEARCH ROUTES:
-usersRouter.get('/', findAll);
-usersRouter.get('/:id', findUserById);
+usersRouter.get('/', auth, findAll);
+usersRouter.get('/me', auth, getCurrentUserData);
+usersRouter.get('/:id', auth, findUserById);
 
 //UPDATE ROUTE:
-usersRouter.patch('/:id', updateUser);
-usersRouter.patch('/avatar/:id', updateUser);
+usersRouter.patch('/', auth, updateUser);
+usersRouter.patch('/avatar', auth, updateUser);
 
 //DELETE ROUTE:
-usersRouter.delete('/:id', deleteUser);
+usersRouter.delete('/', auth, deleteUser);
 
 module.exports = usersRouter;

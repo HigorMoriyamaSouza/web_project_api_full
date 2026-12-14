@@ -6,68 +6,101 @@ const Card = require('../models/cards');
 //CREATE
 module.exports.createCard = (request, response) => {
   const { name, link } = request.body || {};
-  const owner = request.user._id;
 
-  Card.create({ name, link, owner })
+  Card.create({ name, link, owner: request.user._id })
     .then(card => response.status(201).send({ data: card }))
-    .catch(error => (error.name === 'ValidationError')
-      ? response.status(400).send({ message: 'Invalid card data!' })
-      : response.status(500).send({ message: 'An internal error has occurred!' }) && console.log(`Error: ${error}`)
-    );
+    .catch(error => {
+      if (error.name === 'ValidationError') {
+        return response.status(400).send({ message: 'Invalid card data!' });
+      }
+
+      console.error(`Error: ${error}`);
+      return response.status(500).send({ message: 'An internal error has occurred!' });
+    });
 }
 
 //LIST ALL:
 module.exports.listCards = (request, response) => {
-  Card.find()
+  Card.find({ owner: request.user._id })
     .then(allCards => response.status(200).send({ data: allCards }))
-    .catch(error => response.status(500).send({ message: 'An internal error has occurred!' }) && console.log(error));
+    .catch(error => {
+      console.error(error);
+      return response.status(500).send({ message: 'An internal error has occurred!' });
+    });
 }
 
 //CARD LIKE:
 module.exports.likeCard = (request, response) => {
+  const cardId = request.params.id;
+  const userId = request.user._id;
+
   Card.findByIdAndUpdate(
-    request.params.id,
-    { $addToSet: { likes: request.user._id } },
+    cardId,
+    { $addToSet: { likes: userId } },
     { new: true }
   )
     .then(card => (!card)
       ? response.status(404).send({ message: 'Card not found!'})
       : response.status(200).send({ data: card })
     )
-    .catch(error => (error.name === 'CastError')
-      ? response.status(400).send({ message: 'Invalid card ID!' })
-      : response.status(500).send({ message: 'An internal error has occurred!'}) && console.log(error)
-    );
+    .catch(error => {
+      if (error.name === 'CastError') {
+        return response.status(400).send({ message: 'Invalid card ID!' });
+      }
+
+      console.error(error);
+      return response.status(500).send({ message: 'An internal error has occurred!'});
+    });
 }
 
 //CARD DISLIKE:
 module.exports.dislikeCard = (request, response) => {
+  const cardId = request.params.id;
+  const userId = request.user._id;
+
   Card.findByIdAndUpdate(
-    request.params.id,
-    { $pull: { likes: request.user._id } },
+    cardId,
+    { $pull: { likes: userId } },
     { new: true }
   )
     .then(card => (!card)
       ? response.status(404).send({ message: 'Card not found!'})
       : response.status(200).send({ data: card })
     )
-    .catch(error => (error.name === 'CastError')
-      ? response.status(400).send({ message: 'Invalid card ID!' })
-      : response.status(500).send({ message: 'An internal error has occurred!'}) && console.log(error)
-    );
+    .catch(error => {
+      if (error.name === 'CastError') {
+        return response.status(400).send({ message: 'Invalid card ID!' });
+      }
+
+      console.error(error);
+      return response.status(500).send({ message: 'An internal error has occurred!'});
+    });
 }
 
 //DELETE:
 module.exports.deleteCard = (request, response) => {
-  const { id } = request.params;
+  const cardId = request.params.id;
+  const userId = request.user._id;
 
-  Card.findByIdAndDelete(id)
-    .then(card => (!card)
-      ? response.status(404).send({ message: 'Card not found!'})
-      : response.status(200).send({ data: card })
-    )
-    .catch(error => (error.name === 'CastError')
-      ? response.status(400).send({ message: 'Invalid card ID!' })
-      : response.status(500).send({ message: 'An internal error has occurred!'}) && console.log(error)
-    );
+  Card.findById(cardId)
+    .then(card => {
+      if (!card) {
+        return response.status(404).send({ message: 'Card not found!'});
+      }
+
+      if (!card.owner.equals(userId)) {
+        return response.status(403).send({ message: 'You are not allowed to delete this card!' });
+      }
+
+      return Card.deleteOne({ _id: cardId })
+        .then(() => response.status(200).send({ message: 'Card successfully deleted!' }));
+    })
+    .catch(error => {
+      if (error.name === 'CastError') {
+        return response.status(400).send({ message: 'Invalid card ID!' });
+      }
+
+      console.error(error);
+      return response.status(500).send({ message: 'An internal error has occurred!'});
+    });
 }
