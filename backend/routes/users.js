@@ -8,6 +8,7 @@ const {
   getCurrentUserData,
   findUserById,
   updateUser,
+  updateUserAvatar,
   deleteUser
 
 } = require('../controllers/users');
@@ -28,7 +29,7 @@ usersRouter.get('/:id', auth, findUserById);
 
 //UPDATE ROUTE:
 usersRouter.patch('/', auth, updateUser);
-usersRouter.patch('/avatar', auth, updateUser);
+usersRouter.patch('/avatar', auth, updateUserAvatar);
 
 //DELETE ROUTE:
 usersRouter.delete('/', auth, deleteUser);

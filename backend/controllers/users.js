@@ -107,17 +107,52 @@ module.exports.findUserById = (request, response) => {
     });
 };
 
-//UPDATE:
+//UPDATE - USER:
 module.exports.updateUser = (request, response) => {
-  const { email, name, about, avatar } = request.body || {};
+  const { email, name, about } = request.body || {};
 
-  if ([email, name, about, avatar].every(value => value === undefined)) {
+  if ([email, name, about].every(value => value === undefined)) {
     return response.status(400).send({ message: 'No supported fields provided for update!' });
   }
 
   User.findByIdAndUpdate(
     request.user._id,
-    { email: email, name: name, about: about, avatar: avatar },
+    { email: email, name: name, about: about },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .then(user => (!user)
+      ? response.status(404).send({ message: 'User not found!' })
+      : response.status(200).send({ data: user })
+    )
+    .catch(error => {
+      if (error.name === 'CastError') {
+        return response.status(400).send({ message: 'Invalid user id!' });
+      }
+
+      if (error.name === 'ValidationError') {
+        return response.status(400).send({ message: 'Invalid user data!' });
+      }
+
+      if (error.code === 11000) {
+        return response.status(409).send({ message: 'The email already exists!'});
+      }
+
+      console.error(error);
+      return response.status(500).send({ message: 'An internal error has occurred!' });
+    });
+};
+
+//UPDATE - AVATAR:
+module.exports.updateUserAvatar = (request, response) => {
+  const { avatar } = request.body || {};
+
+  if (!avatar) {
+    return response.status(400).send({ message: 'No link provided for update!' });
+  }
+
+  User.findByIdAndUpdate(
+    request.user._id,
+    { avatar: avatar },
     { returnDocument: 'after', runValidators: true }
   )
     .then(user => (!user)
