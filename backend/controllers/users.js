@@ -47,19 +47,17 @@ module.exports.login = (request, response) => {
 
   return User.findUserByCredentials(email, password)
     .then(user => {
-      require('dotenv').config();
-      const { NODE_ENV, JWT_SECRET } = process.env;
-
-      const token = jwt.sign(
-        { _id: user._id },
-        (NODE_ENV === 'production') ? JWT_SECRET : 'not-very-secret-key'
-      );
-
+      const token = jwt.sign({ _id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
       return response.status(200).send({ data: token });
     })
     .catch(error => {
       console.log(error);
-      response.status(401).send({ message: error.message});
+
+      if (error.statusCode === 401) {
+        return response.status(401).send({ message: error.message});
+      }
+
+      return response.status(500).send({ message: 'An internal error has occurred!' });
     })
 }
 

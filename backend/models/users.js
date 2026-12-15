@@ -54,13 +54,17 @@ userSchema.statics.findUserByCredentials = function findUserByCredentials (email
   return this.findOne({ email }).select('+password')
     .then(user => {
       if(!user) {
-        return Promise.reject(new Error('Invalid email!'));
+        const error = new Error('Invalid email or password!');
+        error.statusCode = 401;
+        return Promise.reject(error);
       }
 
       return bcrypt.compare(password, user.password)
         .then(matched => {
           if (!matched) {
-            return Promise.reject(new Error('Invalid password!'));
+            const error = new Error('Invalid email or password!');
+            error.statusCode = 401;
+            return Promise.reject(error);
           }
 
           return user;
