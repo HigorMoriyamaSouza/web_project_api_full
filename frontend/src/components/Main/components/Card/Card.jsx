@@ -4,13 +4,15 @@
 import CardImage from '../Popup/components/ImagePopup/ImagePopup'
 
 export default function Card(props) {
-    const { _id, name, link, isLiked } = props.card;
-    const { onOpen, onCardLike, onCardDelete } = props;
+    const { _id, name, link, likes } = props.card;
+    const { currentUserId, onOpen, onCardLike, onCardDelete } = props;
+
+    const isLiked = likes.some(userId => userId === currentUserId);
 
     const imageComponent = { title: null, children: <CardImage card={props.card} /> };
 
     const cardLikeButtonClassName = `card__like-button ${
-        isLiked 
+        (isLiked) 
             ? 'card__like-button_is-active' 
             : ''
     }`;

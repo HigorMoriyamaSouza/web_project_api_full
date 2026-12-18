@@ -3,13 +3,16 @@ logs
 *.log
 npm-debug.log*
 
-# Diretório de dependências
+# Dependencies directory
 node_modules
 
-# Diretório de cache npm opcional
+# Cache directory npm optional
 .npm
 
-# Arquivos do sistema e pastas de configurações IDE
+# System files and configuration folders IDE
 .DS_Store
 .idea
 .vscode
+
+# Environment variables and secrets
+.env

@@ -1,4 +1,4 @@
-export const BASE_URL = "https://se-register-api.en.tripleten-services.com/v1";
+export const BASE_URL = "http://localhost:3000/users";
 
 export const register = (email, password) => 
     fetch(`${BASE_URL}/signup`, {
