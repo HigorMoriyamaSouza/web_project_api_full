@@ -1,3 +1,5 @@
+import { getToken } from "../utils/token.js"
+
 /*
  * HANDLES API INTERACTIONS. 
  */
@@ -9,7 +11,7 @@ class Api {
         /*
          * STORES USER ENDPOINT.
          */        
-        this._userDataUrl = `${this._options.baseUrl}/users/me`;
+        this._userDataUrl = `${this._options.baseUrl}/users`;
 
         /*
          * STORES CARDS ENDPOINT.
@@ -18,8 +20,20 @@ class Api {
     }
 
     /*
-     * HANDLE PROMISE RETURN AND RESPONSE LOG.
-     */
+     * INSERTS TOKEN IN THE HEADERS:
+    */
+    _getHeaders() {
+        const token = getToken();
+
+        return {
+            ...this._headers,
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+    }
+
+    /*
+     * HANDLE PROMISE RETURN AND RESPONSE LOG:
+    */
     async _handleResponseReturn(response) {
         if (!response.ok) {
             throw new Error(`Transaction Error: ${response.status}`);
@@ -27,21 +41,19 @@ class Api {
 
         const jsonResponse = await response.json();
 
-        // console.log("Transaction Succeded: ", jsonResponse);
-        
         return jsonResponse;
     }
 
     /*
-     * HANDLES USER DATA.
-     */
+     * HANDLES USER DATA:
+    */
     async getUserInfo() {
-        const response = await fetch(this._userDataUrl, { headers: this._headers });
+        const response = await fetch(`${this._userDataUrl}/me`, { headers: this._getHeaders() });
         return this._handleResponseReturn(response);
     }
 
     async getUser(token) {
-        return await fetch('https://se-register-api.en.tripleten-services.com/v1/users/me', { 
+        return await fetch(`${this._userDataUrl}/me`, { 
             method: "GET",    
             headers: {
                 Accept: "application/json",
@@ -58,7 +70,7 @@ class Api {
     async setUserInfo(newUserName, newUserAbout) {
         const response = await fetch(this._userDataUrl, {
             method: "PATCH",
-            headers: this._headers,
+            headers: this._getHeaders(),
             body: JSON.stringify({
                 name: newUserName,
                 about: newUserAbout
@@ -71,7 +83,7 @@ class Api {
     async setUserAvatar(newUserAvatar) {
         const response = await fetch(`${this._userDataUrl}/avatar`, {
             method: "PATCH",
-            headers: this._headers,
+            headers: this._getHeaders(),
             body: JSON.stringify({
                 avatar: newUserAvatar
             })
@@ -81,17 +93,17 @@ class Api {
     }
     
     /*
-     * HANDLES CARDS DATA.
-     */
+     * HANDLES CARDS DATA:
+    */
     async getCards() {
-        const response = await fetch(this._cardsDataUrl, { headers: this._headers });
+        const response = await fetch(this._cardsDataUrl, { headers: this._getHeaders() });
         return this._handleResponseReturn(response);
     }
 
     async newCard(cardTitle, cardLink) {
         const response = await fetch(this._cardsDataUrl, {
             method: "POST",
-            headers: this._headers,
+            headers: this._getHeaders(),
             body: JSON.stringify({
                 name: cardTitle,
                 link: cardLink
@@ -103,7 +115,7 @@ class Api {
     async deleteCard(cardId) {
         const response = await fetch(`${this._cardsDataUrl}/${cardId}`, {
             method: "DELETE",
-            headers: this._headers,
+            headers: this._getHeaders()
         });
 
         return this._handleResponseReturn(response);
@@ -112,7 +124,7 @@ class Api {
     async likeCard(cardId) {
         const response = await fetch(`${this._cardsDataUrl}/${cardId}/likes`, {
             method: "PUT",
-            headers: this._headers,
+            headers: this._getHeaders()
         });
 
         return this._handleResponseReturn(response);
@@ -121,20 +133,16 @@ class Api {
     async dislikeCard(cardId) {
         const response = await fetch(`${this._cardsDataUrl}/${cardId}/likes`, {
             method: "DELETE",
-            headers: this._headers,
+            headers: this._getHeaders()
         });
 
         return this._handleResponseReturn(response);
     }
 }
 
-/*
- * STORES API INSTANCE AND PASSES IT'S CONFIGURATIONS. 
- */
 export const api = new Api({
-  baseUrl: "https://around-api.pt-br.tripleten-services.com/v1",
+  baseUrl: "http://localhost:3000",
   headers: {
-    authorization: "b7d7e2ae-30db-4953-94d1-6a394992fa77",
     "Content-Type": "application/json"
   }
 });

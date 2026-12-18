@@ -4,7 +4,9 @@ module.exports = (request, response, next) => {
   const { authorization } = request.headers;
   let payload;
 
+
   if (!authorization || !authorization.startsWith('Bearer ')) {
+    console.log(authorization);
     return response.status(401).send({ message: 'Authorization required!' });
   }
 

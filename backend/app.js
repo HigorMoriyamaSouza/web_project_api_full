@@ -7,6 +7,7 @@ const auth = require('./middleware/auth.js');
 const express = require('express');
 const mongoose = require('mongoose');
 const { PORT = 3000 } = process.env;
+const cors = require('cors');
 const app = express();
 app.use(express.json());
 
@@ -18,6 +19,13 @@ if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET environment variable is missing!');
   process.exit(1);
 }
+
+/*
+ * CORS configuration:
+*/
+app.use(cors({
+  origin: 'http://localhost:5173',
+}));
 
 /*
  * Routers configuration:

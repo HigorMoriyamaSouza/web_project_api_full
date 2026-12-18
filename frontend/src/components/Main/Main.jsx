@@ -55,6 +55,7 @@ export default function Main(props) {
             props.cards.map(card => <Card 
               key={card._id} 
               card={card} 
+              currentUserId={currentUser._id}
               onOpen={props.onOpenPopup}
               onCardLike={props.onCardLike}
               onCardDelete={props.onCardDelete}

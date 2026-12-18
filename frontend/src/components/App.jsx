@@ -32,6 +32,7 @@ export default function App() {
   */
   const [userAccount, setUserAccount] = useState();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   const successInfoPopup = {
     title: "Success!", 
@@ -56,21 +57,21 @@ export default function App() {
     const jwt = getToken();
 
     if (!jwt) {
+      setIsAuthChecking(false);
       return;
     }
 
-    api
-      .getUser(jwt)
+    api.getUser(jwt)
       .then(response => {
         setUserAccount(response.data.email);
         setIsLoggedIn(true);
-        navigate("/");
       })
-      .catch((error) => {
+      .catch(error => {
+        setIsLoggedIn(false);
         handleOpenPopup(failureInfoPopup);
-        navigate("/signin");
-        console.log(`Error: ${error}`);
-      });
+        console.error(`Athentication verification failed: ${error}`);
+      })
+      .finally(() => setIsAuthChecking(false));
   }, []);
 
   //User registration:
@@ -81,7 +82,7 @@ export default function App() {
     })
     .catch((error) => {
       handleOpenPopup(failureInfoPopup);
-      console.log(`Error: ${error}`);
+      console.error(`Error: ${error}`);
     });
 
   //User login:
@@ -92,18 +93,17 @@ export default function App() {
 
     auth
       .authorize(email, password)
-      .then((data) => {
-
-        if (data.token) {
-          setToken(data.token);
+      .then((serverResponse) => {
+        if (serverResponse.data) {
+          setToken(serverResponse.data);
           setUserAccount(email);
           setIsLoggedIn(true);
           navigate("/");
         }
-
-      }).catch((error) => {
+      })
+      .catch((error) => {
         handleOpenPopup(failureInfoPopup);
-        console.log(`Error: ${error}`);
+        console.error(`Error: ${error}`);
       });
   }
 
@@ -124,26 +124,36 @@ export default function App() {
       console.info('Loading user...');
 
       api.getUserInfo()
-        .then(userData => setCurrentUser(userData))
+        .then(userData => setCurrentUser(userData.data))
         .catch((error) => {
           handleOpenPopup(failureInfoPopup);
-          console.log(`Error: ${error}`);
+          console.error(`Error: ${error}`);
         });
     }
   }, [isLoggedIn]);
 
   function handleUpdateUser(newUserName, newUserAbout) {
-    api.setUserInfo(newUserName, newUserAbout).then(newUserData => {
-      setCurrentUser(newUserData);
-      handleClosePopup();
-    }); 
+    return api.setUserInfo(newUserName, newUserAbout)
+      .then(newUserData => {
+        setCurrentUser(newUserData.data);
+        handleClosePopup();
+      })
+      .catch(error => {
+        handleOpenPopup(failureInfoPopup);
+        console.error(`An error has occurred during update! ${error}`);
+      }); 
   }
 
   function handleUpdateAvatar(newAvatar) {
-    api.setUserAvatar(newAvatar).then(newUserData => {
-      setCurrentUser(newUserData);
-      handleClosePopup();
-    });
+    return api.setUserAvatar(newAvatar)
+      .then(newUserData => {
+        setCurrentUser(newUserData.data);
+        handleClosePopup();
+      })
+      .catch(error => {
+        handleOpenPopup(failureInfoPopup);
+        console.error(`An error has occurred during update! ${error}`);
+      });
   }
 
   /*
@@ -153,17 +163,16 @@ export default function App() {
   const [cards, setCards] = useState([]);
   const handlesCardsLoad = () => {
     api.getCards()
-      .then(cardsData => setCards(cardsData))
+      .then(cardsData => setCards(cardsData.data))
       .catch((error) => {
-          handleOpenPopup(failureInfoPopup);
-          console.log(`Error: ${error}`);
+        handleOpenPopup(failureInfoPopup);
+        console.error(`Error: ${error}`);
       });
   }
 
   useEffect(() => { 
     if (isLoggedIn) {
       console.info('Loading cards...');
-
       handlesCardsLoad(); 
     }
   }, [isLoggedIn]);
@@ -171,32 +180,45 @@ export default function App() {
   async function handleAddPlaceSubmit(newCardName, newCardLink) {
     try{
       await api.newCard(newCardName, newCardLink);
+      handleClosePopup();
+      handlesCardsLoad();
     } catch (error) {
-      console.log("Error while adding the new card: ", error);
+      handleOpenPopup(failureInfoPopup);
+      console.error(`Error while adding the new card: ${error}`);
     }
-    
-    handlesCardsLoad();
-    handleClosePopup();
   }
 
   async function handleCardLike(cardId, isLiked) {
-      try{
-          isLiked
-            ? await api.dislikeCard(cardId) && handlesCardsLoad()
-            : await api.likeCard(cardId) && handlesCardsLoad()
-      } catch (error) {
-          console.log("Error while interacting with the card: ", error);
-      }
+    try{
+      isLiked
+        ? await api.dislikeCard(cardId) && handlesCardsLoad()
+        : await api.likeCard(cardId) && handlesCardsLoad()
+    } catch (error) {
+      handleOpenPopup(failureInfoPopup);
+      console.error(`Error while interacting with the card: ${error}`);
+    }
   } 
 
   async function handleCardDelete(cardId) {
-    try{
-        await api.deleteCard(cardId) && handlesCardsLoad();
+    try {
+      await api.deleteCard(cardId);
+
+      setCards(previousCards =>
+        previousCards.filter(card => card._id !== cardId)
+      );
+
+      handleClosePopup();
+
     } catch (error) {
-        console.log("Error while deleting card: ", error);
+      handleOpenPopup(failureInfoPopup);
+      console.error("Error while deleting card:", error);
     }
   }
   
+  if (isAuthChecking) {
+    return <div>Checking authentication...</div>;
+  }
+
   return (
     <CurrentUserContext.Provider 
       value={{ currentUser, handleUpdateUser, handleUpdateAvatar }}
