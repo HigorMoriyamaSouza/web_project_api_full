@@ -1,28 +1,37 @@
+/*
+ * Environment variables loading:
+*/
+require('dotenv').config();
+
+const auth = require('./middleware/auth.js');
 const express = require('express');
 const mongoose = require('mongoose');
 const { PORT = 3000 } = process.env;
+const cors = require('cors');
 const app = express();
-
 app.use(express.json());
 
-/*
- * Temporary user authentication:
-*/
-app.use((request, response, next) => {
-  request.user = {
-    _id: '6af349e97e0b383da547d63d'
-  };
 
-  next();
-});
+/*
+ * Checks .env file:
+*/
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET environment variable is missing!');
+  process.exit(1);
+}
+
+/*
+ * CORS configuration:
+*/
+app.use(cors({
+  origin: 'http://localhost:5173',
+}));
 
 /*
  * Routers configuration:
 */
-const cardsRouter = require('./routes/cards.js');
-const usersRouter = require('./routes/users.js');
-app.use('/cards', cardsRouter);
-app.use('/users', usersRouter);
+app.use('/users', require('./routes/users.js'));
+app.use('/cards', auth, require('./routes/cards.js'));
 
 /*
  * Handles requests to inexistent routes:
