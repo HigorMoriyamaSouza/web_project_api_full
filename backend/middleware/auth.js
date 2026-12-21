@@ -6,8 +6,9 @@ module.exports = (request, response, next) => {
 
 
   if (!authorization || !authorization.startsWith('Bearer ')) {
-    console.log(authorization);
-    return response.status(401).send({ message: 'Authorization required!' });
+    const error = new Error('Authorization required!');
+    error.statusCode = 401;
+    return next(error);
   }
 
   const token = authorization.replace('Bearer ', '');
@@ -15,7 +16,9 @@ module.exports = (request, response, next) => {
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
-    return response.status(401).send({ message: 'Authorization required!'});
+    error.statusCode = 401;
+    error.message = 'Authorization required!';
+    return next(error);
   }
 
   request.user = payload;

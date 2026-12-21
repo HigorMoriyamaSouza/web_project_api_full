@@ -3,6 +3,7 @@
 */
 require('dotenv').config();
 
+const errorHandler = require('./middleware/errorHandler.js');
 const auth = require('./middleware/auth.js');
 const express = require('express');
 const mongoose = require('mongoose');
@@ -36,7 +37,16 @@ app.use('/cards', auth, require('./routes/cards.js'));
 /*
  * Handles requests to inexistent routes:
 */
-app.use((request, response) => response.status(404).json({ message: 'Request not found!' }));
+app.use((request, response, next) => {
+  const error = new Error('Request not found!');
+  error.statusCode = 404;
+  return next(error);
+});
+
+/*
+ * Handles error response:
+*/
+app.use(errorHandler);
 
 /*
  * Database conection:
