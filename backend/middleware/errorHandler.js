@@ -9,4 +9,4 @@ module.exports = (error, request, response, next) => {
     : error.message;
 
   response.status(statusCode).send({ message });
-}
+};

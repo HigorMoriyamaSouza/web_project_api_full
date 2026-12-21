@@ -3,6 +3,7 @@
 */
 require('dotenv').config();
 
+const { errors } = require('celebrate');
 const errorHandler = require('./middleware/errorHandler.js');
 const auth = require('./middleware/auth.js');
 const express = require('express');
@@ -44,8 +45,9 @@ app.use((request, response, next) => {
 });
 
 /*
- * Handles error response:
+ * Handles errors responses:
 */
+app.use(errors());
 app.use(errorHandler);
 
 /*
