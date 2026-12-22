@@ -4,6 +4,7 @@
 const User = require('../models/users');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { jwtSecret } = require('../config.js');
 
 //CREATE/REGISTER:
 module.exports.createUser = (request, response, next) => {
@@ -53,7 +54,7 @@ module.exports.login = (request, response, next) => {
 
   return User.findUserByCredentials(email, password)
     .then(user => {
-      const token = jwt.sign({ _id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+      const token = jwt.sign({ _id: user._id }, jwtSecret, { expiresIn: '7d' });
       return response.status(200).send({ data: token });
     })
     .catch(error => {

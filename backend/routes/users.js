@@ -1,5 +1,5 @@
 /*
- * USER ENDPOINTS:
+ * USERS ENDPOINTS:
 */
 const {
   createUser,

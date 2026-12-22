@@ -2,6 +2,7 @@
  * Environment variables loading:
 */
 require('dotenv').config();
+
 const { requestLogger, errorLogger } = require('./middleware/logger');
 const { errors } = require('celebrate');
 const errorHandler = require('./middleware/errorHandler.js');
@@ -11,14 +12,6 @@ const mongoose = require('mongoose');
 const { PORT = 3000 } = process.env;
 const cors = require('cors');
 const app = express();
-
-/*
- * Checks .env file:
-*/
-if (!process.env.JWT_SECRET) {
-  console.error('JWT_SECRET environment variable is missing!');
-  process.exit(1);
-}
 
 /*
  * Request Logging:
@@ -36,7 +29,6 @@ app.use(express.json());
 app.use(cors({
   origin: 'http://localhost:5173',
 }));
-
 
 /*
  * Routers configuration:

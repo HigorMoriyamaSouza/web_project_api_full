@@ -1,4 +1,8 @@
+/*
+ * AUTHENTICATION MEDDLEWARE:
+*/
 const jwt = require('jsonwebtoken');
+const { jwtSecret } = require('../config');
 
 module.exports = (request, response, next) => {
   const { authorization } = request.headers;
@@ -14,7 +18,7 @@ module.exports = (request, response, next) => {
   const token = authorization.replace('Bearer ', '');
 
   try {
-    payload = jwt.verify(token, process.env.JWT_SECRET);
+    payload = jwt.verify(token, jwtSecret);
   } catch (error) {
     error.statusCode = 401;
     error.message = 'Authorization required!';
