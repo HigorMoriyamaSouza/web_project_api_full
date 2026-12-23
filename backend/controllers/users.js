@@ -4,17 +4,20 @@
 const User = require('../models/users');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { jwtSecret } = require('../config.js');
 
 //CREATE/REGISTER:
-module.exports.createUser = (request, response) => {
+module.exports.createUser = (request, response, next) => {
   const { email, password, name, about, avatar } = request.body || {};
 
   //Checks password before hashing and saving:
   if (typeof password !== 'string' || password.length < 8) {
-    return response.status(400).send({ message: 'Password must be at least 8 characteres!'});
+    const error = new Error('Password must be at least 8 characters!');
+    error.statusCode = 400;
+    return next(error);
   }
 
-  bcrypt.hash(password, 10)
+  return bcrypt.hash(password, 10)
     .then(hash => User.create({
       email: email,
       password: hash,
@@ -29,163 +32,207 @@ module.exports.createUser = (request, response) => {
     //Handles password hashing and user creation rejection:
     .catch(error => {
       if (error.name === 'ValidationError') {
-        return response.status(400).send({ message: 'Invalid user data!' });
+        error.statusCode = 400;
+        error.message = 'Invalid user data!';
+        return next(error);
       }
 
       if (error.code === 11000) {
-        return response.status(409).send({ message: 'The email already exists!'});
+        error.statusCode = 409;
+        error.message = 'The email already exists!';
+        return next(error);
       }
 
       console.error(error);
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      return next(error);
     });
 };
 
 //LOGIN:
-module.exports.login = (request, response) => {
+module.exports.login = (request, response, next) => {
   const { email, password } = request.body || {};
 
   return User.findUserByCredentials(email, password)
     .then(user => {
-      const token = jwt.sign({ _id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+      const token = jwt.sign({ _id: user._id }, jwtSecret, { expiresIn: '7d' });
       return response.status(200).send({ data: token });
     })
     .catch(error => {
-      console.log(error);
-
-      if (error.statusCode === 401) {
-        return response.status(401).send({ message: error.message});
-      }
-
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      console.error(error);
+      return next(error);
     })
 }
 
 //LIST ALL USERS:
-module.exports.findAll = (request, response) => {
-  User.find()
+module.exports.findAll = (request, response, next) => {
+  return User.find()
     .then(allUsers => response.status(200).send({ data: allUsers }))
     .catch(error => {
       console.error(error);
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      return next(error);
     });
 };
 
 //FINDS CURRENT USER DATA:
-module.exports.getCurrentUserData = (request, response) => {
-  User.findById(request.user._id)
-    .then(user => (!user)
-      ? response.status(404).send({ message: 'User not found!' })
-      : response.status(200).send({ data: user })
-    )
+module.exports.getCurrentUserData = (request, response, next) => {
+  return User.findById(request.user._id)
+    .then(user => {
+      if (!user) {
+        const error = new Error('User not found!');
+        error.statusCode = 404;
+        return next(error);
+      }
+
+      return response.status(200).send({ data: user })
+    })
     .catch(error => {
       if (error.name === 'CastError'){
-        return response.status(400).send({ message: 'Invalid user ID!' });
+        error.statusCode = 400;
+        error.message = 'Invalid user ID!';
+        return next(error);
       }
 
       console.error(error);
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      return next(error);
     });
 }
 
 //FIND BY ID:
-module.exports.findUserById = (request, response) => {
+module.exports.findUserById = (request, response, next) => {
   const { id } = request.params;
 
-  User.findById(id)
-    .then(user => (!user)
-      ? response.status(404).send({ message: 'User not found!' })
-      : response.status(200).send({ data: user })
-    )
+  return User.findById(id)
+    .then(user => {
+      if (!user) {
+        const error = new Error('User not found!');
+        error.statusCode = 404;
+        return next(error);
+      }
+
+      return response.status(200).send({ data: user })
+    })
     .catch(error => {
       if (error.name === 'CastError'){
-        return response.status(400).send({ message: 'Invalid user ID!' });
+        error.statusCode = 400;
+        error.message = 'Invalid user ID!';
+        return next(error);
       }
 
       console.error(error);
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      return next(error);
     });
 };
 
 //UPDATE - USER:
-module.exports.updateUser = (request, response) => {
+module.exports.updateUser = (request, response, next) => {
   const { email, name, about } = request.body || {};
 
   if ([email, name, about].every(value => value === undefined)) {
-    return response.status(400).send({ message: 'No supported fields provided for update!' });
+    const error = new Error('No supported fields provided for update!');
+    error.statusCode = 400;
+    return next(error);
   }
 
-  User.findByIdAndUpdate(
+  return User.findByIdAndUpdate(
     request.user._id,
     { email: email, name: name, about: about },
     { returnDocument: 'after', runValidators: true }
   )
-    .then(user => (!user)
-      ? response.status(404).send({ message: 'User not found!' })
-      : response.status(200).send({ data: user })
-    )
+    .then(user => {
+      if (!user) {
+        const error = new Error('User not found!');
+        error.statusCode = 404;
+        return next(error);
+      }
+
+      return response.status(200).send({ data: user })
+    })
     .catch(error => {
-      if (error.name === 'CastError') {
-        return response.status(400).send({ message: 'Invalid user id!' });
+      if (error.name === 'CastError'){
+        error.statusCode = 400;
+        error.message = 'Invalid user ID!';
+        return next(error);
       }
 
       if (error.name === 'ValidationError') {
-        return response.status(400).send({ message: 'Invalid user data!' });
+        error.statusCode = 400;
+        error.message = 'Invalid user data!';
+        return next(error);
       }
 
       if (error.code === 11000) {
-        return response.status(409).send({ message: 'The email already exists!'});
+        error.statusCode = 409;
+        error.message = 'The email already exists!';
+        return next(error);
       }
 
       console.error(error);
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      return next(error);
     });
 };
 
 //UPDATE - AVATAR:
-module.exports.updateUserAvatar = (request, response) => {
+module.exports.updateUserAvatar = (request, response, next) => {
   const { avatar } = request.body || {};
 
   if (!avatar) {
-    return response.status(400).send({ message: 'No link provided for update!' });
+    const error = new Error('No link provided for update!');
+    error.statusCode = 400;
+    return next(error);
   }
 
-  User.findByIdAndUpdate(
+  return User.findByIdAndUpdate(
     request.user._id,
     { avatar: avatar },
     { returnDocument: 'after', runValidators: true }
   )
-    .then(user => (!user)
-      ? response.status(404).send({ message: 'User not found!' })
-      : response.status(200).send({ data: user })
-    )
+    .then(user => {
+      if (!user) {
+        const error = new Error('User not found!');
+        error.statusCode = 404;
+        return next(error);
+      }
+
+      return response.status(200).send({ data: user })
+    })
     .catch(error => {
-      if (error.name === 'CastError') {
-        return response.status(400).send({ message: 'Invalid user id!' });
+      if (error.name === 'CastError'){
+        error.statusCode = 400;
+        error.message = 'Invalid user ID!';
+        return next(error);
       }
 
       if (error.name === 'ValidationError') {
-        return response.status(400).send({ message: 'Invalid user data!' });
+        error.statusCode = 400;
+        error.message = 'Invalid user data!';
+        return next(error);
       }
 
       console.error(error);
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      return next(error);
     });
 };
 
 //DELETE:
-module.exports.deleteUser = (request, response) => {
-  User.findByIdAndDelete(request.user._id)
-    .then(user => (!user)
-      ? response.status(404).send({ message: 'User not found!' })
-      : response.status(200).send({ data: user })
-    )
+module.exports.deleteUser = (request, response, next) => {
+  return User.findByIdAndDelete(request.user._id)
+    .then(user => {
+      if (!user) {
+        const error = new Error('User not found!');
+        error.statusCode = 404;
+        return next(error);
+      }
+
+      return response.status(200).send({ data: user })
+    })
     .catch(error => {
-      if (error.name === 'CastError') {
-        return response.status(400).send({ message: 'Invalid user ID!' });
+      if (error.name === 'CastError'){
+        error.statusCode = 400;
+        error.message = 'Invalid user ID!';
+        return next(error);
       }
 
       console.error(error);
-      return response.status(500).send({ message: 'An internal error has occurred!' });
+      return next(error);
     });
 };

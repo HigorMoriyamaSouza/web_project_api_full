@@ -3,22 +3,25 @@
 */
 require('dotenv').config();
 
+const { requestLogger, errorLogger } = require('./middleware/logger');
+const { errors } = require('celebrate');
+const errorHandler = require('./middleware/errorHandler.js');
 const auth = require('./middleware/auth.js');
 const express = require('express');
 const mongoose = require('mongoose');
 const { PORT = 3000 } = process.env;
 const cors = require('cors');
 const app = express();
-app.use(express.json());
-
 
 /*
- * Checks .env file:
+ * Request Logging:
 */
-if (!process.env.JWT_SECRET) {
-  console.error('JWT_SECRET environment variable is missing!');
-  process.exit(1);
-}
+app.use(requestLogger);
+
+/*
+ * Parse JSON requests:
+*/
+app.use(express.json());
 
 /*
  * CORS configuration:
@@ -36,7 +39,22 @@ app.use('/cards', auth, require('./routes/cards.js'));
 /*
  * Handles requests to inexistent routes:
 */
-app.use((request, response) => response.status(404).json({ message: 'Request not found!' }));
+app.use((request, response, next) => {
+  const error = new Error('Request not found!');
+  error.statusCode = 404;
+  return next(error);
+});
+
+/*
+ * Log errors
+*/
+app.use(errorLogger);
+
+/*
+ * Handles errors responses:
+*/
+app.use(errors());
+app.use(errorHandler);
 
 /*
  * Database conection:
