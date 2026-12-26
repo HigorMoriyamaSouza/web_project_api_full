@@ -12,6 +12,7 @@ const mongoose = require('mongoose');
 const { PORT = 3000 } = process.env;
 const cors = require('cors');
 const app = express();
+const { NODE_ENV } = require('./config');
 
 /*
  * Request Logging:
@@ -27,7 +28,9 @@ app.use(express.json());
  * CORS configuration:
 */
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: NODE_ENV === 'production'
+    ? 'https://around-higor.mooo.com'
+    : 'http://localhost:5173'
 }));
 
 /*
