@@ -34,6 +34,15 @@ app.use(cors({
 }));
 
 /*
+ * Mandatory crash test endpoint:
+*/
+app.get('/crash-test', () => {
+  setTimeout(() => {
+    throw new Error('O servidor travará agora');
+  }, 0);
+});
+
+/*
  * Routers configuration:
 */
 app.use('/users', require('./routes/users.js'));

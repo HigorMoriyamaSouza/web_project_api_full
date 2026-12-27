@@ -1,5 +1,4 @@
 # Around the U.S. — Full Stack
-# Tripleten web_project_api_full
 
 A full-stack web application developed as part of the TripleTen Web Development Bootcamp (Sprint 18). Users can register, sign in, edit their profiles, and manage and like photo cards.
 
