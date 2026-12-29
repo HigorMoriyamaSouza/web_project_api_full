@@ -23,7 +23,7 @@ module.exports.createCard = (request, response, next) => {
 
 //LIST ALL:
 module.exports.listCards = (request, response, next) => {
-  return Card.find({ owner: request.user._id })
+  return Card.find()
     .then(allCards => response.status(200).send({ data: allCards }))
     .catch(error => {
       console.error(error);
